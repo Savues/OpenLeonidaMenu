@@ -88,6 +88,7 @@ constexpr Page mainPage = {.title = "Main Menu", .items = items};
 /* clang-format off */
 const Feature *const features[] = {
     &allOffFeature, /* first, as others wait for the end of what it switches off */
+    &languageFeature,
     &selfFeature,
     &bodyFeature,
     &consumablesFeature,

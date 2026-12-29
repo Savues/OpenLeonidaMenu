@@ -1,5 +1,7 @@
 #include "core/view.hpp"
 
+#include "ol/translation.hpp"
+
 #include "core/notice.hpp"
 #include "core/preview.hpp"
 #include "core/shortcuts.hpp"
@@ -144,7 +146,7 @@ void fillExplanation(View &view, const Navigation::Level &level) {
     const bool isExplained = view.theme.showsExplanations && items.contains(level.cursor);
     const char *const text = isExplained ? items[level.cursor].explanation() : nullptr;
     if (notice || text) {
-        TextWriter(view.explanation).append(notice ? notice : text);
+        TextWriter(view.explanation).append(Translated(notice ? notice : text).text());
     }
 }
 
