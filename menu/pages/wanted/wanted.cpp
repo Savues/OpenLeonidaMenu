@@ -19,6 +19,7 @@ bool frozen;
 bool ignored;
 bool noCrimes;
 bool policeOnMap;
+bool policeBlink = true;
 int32_t difficulty;
 int32_t limit;            /* 0 for the game's own, or one more than the stars */
 int32_t stars;            /* on the page: what the player has, or has just chosen */
@@ -111,7 +112,7 @@ class PoliceMarks {
         if (policeOnMap && frameNumber() % framesBetween != 0) {
             return;
         }
-        const uint32_t style = (frameNumber() / blinkFrames) % 2 == 0 ? blueStyle : redStyle;
+        const uint32_t style = !policeBlink ? 0 : (frameNumber() / blinkFrames) % 2 == 0 ? blueStyle : redStyle;
         found_ = 0;
         if (policeOnMap) {
             eachNear(EntityKind::Person, reach, [](const Entity &entity) {
@@ -224,8 +225,9 @@ void clear() {
 }
 
 constexpr Setting settings[] = {
-    {"never_wanted", neverWanted, false},  {"police_ignore", ignored, false}, {"crimes_add_no_stars", noCrimes, false},
-    {"police_on_map", policeOnMap, false}, {"incognito", incognito, false},
+    {"never_wanted", neverWanted, false},     {"police_ignore", ignored, false},
+    {"crimes_add_no_stars", noCrimes, false}, {"police_on_map", policeOnMap, false},
+    {"police_blink", policeBlink, true},      {"incognito", incognito, false},
 };
 
 constexpr const char *difficultyNames[] = {"Game's own", "Very easy", "Easy", "Normal", "Hard", "Very hard", nullptr};
@@ -267,6 +269,9 @@ constexpr Item policeItems[] = {
     Toggle("Police on the map", policeOnMap)
         .needs(needs<mapMarkNeeds, nearbyNeeds, menu::natives::pedGroup, natives::entityHealth>)
         .about("Marks up to 16 police officers within 250 m"),
+    Toggle("Blink police on the map", policeBlink)
+        .needs(needs<mapMarkNeeds, nearbyNeeds, menu::natives::pedGroup, natives::entityHealth>)
+        .about("The police marks blink red and blue; off leaves them one steady blue dot"),
     Choice("Police difficulty", difficulty, difficultyNames)
         .icon(icons::policeStation)
         .needs(needs<menu::natives::policeDifficulty, menu::natives::policeResetDifficulty>)
