@@ -20,7 +20,7 @@ bool ignored;
 bool noCrimes;
 bool policeOnMap;
 bool policeBlink = true;
-int32_t blinkSpeed = 1; /* index into blinkNames: faster than the 30 frames it was */
+int32_t blinkSpeed = 2; /* index into blinkNames: 1 is fast, 2 the 30 frames it was */
 int32_t difficulty;
 int32_t limit;            /* 0 for the game's own, or one more than the stars */
 int32_t stars;            /* on the page: what the player has, or has just chosen */
@@ -232,7 +232,7 @@ constexpr const char *blinkNames[] = {"Very fast", "Fast", "Normal", "Slow", nul
 constexpr Setting settings[] = {
     {"never_wanted", neverWanted, false},     {"police_ignore", ignored, false},
     {"crimes_add_no_stars", noCrimes, false}, {"police_on_map", policeOnMap, false},
-    {"police_blink", policeBlink, true},      {"police_blink_speed", blinkSpeed, blinkNames, 1},
+    {"police_blink", policeBlink, true},      {"police_blink_speed", blinkSpeed, blinkNames, 2},
     {"incognito", incognito, false},
 };
 
