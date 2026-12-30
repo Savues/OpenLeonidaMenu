@@ -20,13 +20,14 @@ class TrafficSwitch {
   public:
     using Apply = void (*)(const Entity &vehicle);
 
-    constexpr TrafficSwitch(const bool &on, Apply apply, Apply undo) : on_(on), apply_(apply), undo_(undo) {}
+    constexpr TrafficSwitch(const bool &on, Apply apply, Apply undo, float near = radius)
+        : on_(on), apply_(apply), undo_(undo), near_(near) {}
 
     void update() {
         if (on_) {
-            eachNear(EntityKind::Vehicle, radius, apply_);
+            eachNear(EntityKind::Vehicle, near_, apply_);
         } else if (isApplied_) {
-            eachNear(EntityKind::Vehicle, radius * 2.0F, undo_);
+            eachNear(EntityKind::Vehicle, near_ * 2.0F, undo_);
         }
         isApplied_ = on_;
     }
@@ -35,6 +36,7 @@ class TrafficSwitch {
     const bool &on_;
     Apply apply_;
     Apply undo_;
+    float near_;
     bool isApplied_ = false;
 };
 
@@ -51,11 +53,6 @@ void show(const Entity &vehicle) {
     vehicle.setVisible(true);
 }
 
-TrafficSwitch switches[] = {
-    {frozen, freeze, [](const Entity &vehicle) { menu::natives::entityHold.call(vehicle, false); }},
-    {hidden, hide, show},
-};
-
 bool isDriving(const Entity &vehicle) {
     constexpr float slowest = 1.0F; /* metres per second */
     return vehicle.velocity().horizontalLength() > slowest;
@@ -66,6 +63,16 @@ void openParked(const Entity &vehicle) {
         devices::openDoors(vehicle.asVehicle());
     }
 }
+
+void shutParked(const Entity &vehicle) {
+    devices::shutDoors(vehicle.asVehicle());
+}
+
+TrafficSwitch switches[] = {
+    {frozen, freeze, [](const Entity &vehicle) { menu::natives::entityHold.call(vehicle, false); }},
+    {hidden, hide, show},
+    {doorsOpen, openParked, shutParked, closeRadius},
+};
 
 /* Every driver suddenly speeds up. */
 void goCrazy(const Entity &vehicle) {
@@ -95,9 +102,6 @@ void frame() {
     }
     for (TrafficSwitch &each : switches) {
         each.update();
-    }
-    if (doorsOpen) {
-        eachNear(EntityKind::Vehicle, closeRadius, openParked);
     }
 }
 
