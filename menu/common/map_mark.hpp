@@ -8,6 +8,9 @@ class MapMark {
     void show(const ol::Vec3 &place);
     void hide();
 
+    /* The game's number for it, or 0 while it is not shown. */
+    [[nodiscard]] uint32_t number() const { return mark_; }
+
   private:
     uint32_t mark_ = 0; /* the game's number */
 };

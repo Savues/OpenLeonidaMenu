@@ -20,7 +20,8 @@ struct Slot {
     uint32_t style;
     uint8_t unknown1[0x44];
     float position[3];
-    uint8_t unknown2[0x24];
+    uint8_t unknown2[0x14];
+    uint32_t colour[4]; /* the same RGBA four times: the bytes are red, green, blue, alpha */
     uint32_t name;
     uint8_t unknown3[0x3c];
     uint32_t number;
@@ -31,6 +32,7 @@ struct Slot {
 constexpr uintptr_t slotStart = 0x88;
 
 static_assert(slotStart + offsetof(Slot, position) == 0xd0, "a mark must match the game");
+static_assert(slotStart + offsetof(Slot, colour) == 0xF0, "a mark must match the game");
 static_assert(slotStart + offsetof(Slot, name) == 0x100, "a mark must match the game");
 static_assert(slotStart + offsetof(Slot, number) == 0x140, "a mark must match the game");
 static_assert(slotStart + offsetof(Slot, isRemoved) == 0x14a, "a mark must match the game");
@@ -76,4 +78,23 @@ GameMark GameMarks::find(uint32_t number) const {
 
 GameMark GameMarks::followed() const {
     return find(memory::read<uint32_t>(menu::addresses::mapMarkFollowed.get()));
+}
+
+bool GameMarks::setColour(uint32_t number, uint32_t colour) const {
+    const uint32_t slot = number >> 8U;
+    if (number == 0 || slots_ == 0 || slot >= size_) {
+        return false;
+    }
+    if ((memory::read<uint32_t>(tags_ + (slot * sizeof(uint32_t))) & inUse_) != inUse_) {
+        return false;
+    }
+    const uintptr_t base = slots_ + (static_cast<uintptr_t>(slot) * stride_) + slotStart;
+    const Slot mark = memory::read<Slot>(base);
+    if (mark.number != number || mark.isRemoved != 0) {
+        return false;
+    }
+    for (int32_t i = 0; i < 4; i++) {
+        memory::write<uint32_t>(base + offsetof(Slot, colour) + (static_cast<uintptr_t>(i) * 4), colour);
+    }
+    return true;
 }

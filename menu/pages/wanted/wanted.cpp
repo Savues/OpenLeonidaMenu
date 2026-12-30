@@ -2,6 +2,7 @@
 
 #include "common/fight.hpp"
 #include "common/fixed_list.hpp"
+#include "common/game_marks.hpp"
 #include "common/map_mark.hpp"
 
 using namespace ol;
@@ -103,6 +104,9 @@ class PoliceMarks {
   public:
     static void update() {
         constexpr uint32_t framesBetween = 4;
+        constexpr uint32_t blinkFrames = 15;  /* the other colour this often: red, blue, red, blue */
+        constexpr uint32_t blue = 0xffff6600; /* the bytes are red, green, blue, alpha */
+        constexpr uint32_t red = 0xff0000ff;
         constexpr float reach = 250.0F; /* metres */
         if (policeOnMap && frameNumber() % framesBetween != 0) {
             return;
@@ -113,6 +117,11 @@ class PoliceMarks {
         }
         for (int32_t i = shown_; i < count(marks_); i++) {
             marks_[i].hide();
+        }
+        const uint32_t colour = (frameNumber() / blinkFrames) % 2 == 0 ? blue : red;
+        const GameMarks all;
+        for (int32_t i = 0; i < shown_; i++) {
+            all.setColour(marks_[i].number(), colour);
         }
     }
 
