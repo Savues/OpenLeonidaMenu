@@ -227,6 +227,23 @@ void clear() {
     setStars();
 }
 
+/* One stage of what the game itself does when it lets a suspect go, each as its own step. */
+void endChaseStep() {
+    natives::wantedEndChase.call(Player::current(), 0x11ca4541, 0, 0);
+}
+
+void endSearchStep() {
+    natives::wantedEndSearch.call(Player::current());
+}
+
+void clearRecordStep() {
+    const Player player = Player::current();
+    natives::wantedForgetCrimes.call(player);
+    natives::wantedClear.call(player, 0);
+    natives::wantedSet.call(player, 0);
+    stars = 0;
+}
+
 constexpr const char *blinkNames[] = {"Very fast", "Fast", "Normal", "Slow", nullptr};
 
 constexpr Setting settings[] = {
@@ -272,6 +289,18 @@ constexpr Item policeItems[] = {
         .withoutPosition()
         .needs(needs<natives::wantedMax, natives::wantedPoints, natives::wantedSetMaxPoints>)
         .about("You never get more stars than this"),
+    Action("End the chase", endChaseStep)
+        .icon(icons::starOutline)
+        .needs(levelNeeds)
+        .about("Stops the chase but keeps your stars, so the police start searching"),
+    Action("End the search", endSearchStep)
+        .icon(icons::starOutline)
+        .needs(levelNeeds)
+        .about("Stops the police searching for you; they do not know where you are"),
+    Action("Forget my crimes", clearRecordStep)
+        .icon(icons::starOutline)
+        .needs(levelNeeds)
+        .about("The police forget the crime and lose your stars: no record left"),
     Toggle("Police on the map", policeOnMap)
         .needs(needs<mapMarkNeeds, nearbyNeeds, menu::natives::pedGroup, natives::entityHealth>)
         .about("Marks up to 16 police officers within 250 m"),

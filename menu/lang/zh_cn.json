@@ -7628,5 +7628,11 @@
  "Blink police on the map": "警察点红蓝闪烁",
  "The police marks blink red and blue; off leaves them one steady blue dot": "警察点红蓝交替闪烁；关闭后保持一个蓝色点",
  "Blink speed": "闪烁速度",
- "How often the police marks change colour while they blink": "闪烁时警察点多快换一次颜色"
+ "How often the police marks change colour while they blink": "闪烁时警察点多快换一次颜色",
+ "End the chase": "结束追捕（转为搜捕）",
+ "Stops the chase but keeps your stars, so the police start searching": "警察停止抓捕、保留星星，转为搜捕你",
+ "End the search": "结束搜捕",
+ "Stops the police searching for you; they do not know where you are": "警察不再搜捕；他们不知道你在哪",
+ "Forget my crimes": "清除案底",
+ "The police forget the crime and lose your stars: no record left": "警察忘掉罪行并去掉星星，彻底无案底"
 }
