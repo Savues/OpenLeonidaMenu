@@ -181,7 +181,7 @@ void frame() {
     for (EntitySwitch &each : switches) {
         each.update(player);
     }
-    if (noCrimes || isIgnoredByPolice) {
+    if (noCrimes || incognito) {
         menu::natives::crimesIgnore.call(player, true); /* the game forgets it after each frame */
     }
     if (incognito) {
@@ -238,8 +238,8 @@ constexpr Item wantedItems[] = {
     Action("Clear wanted level", clear).icon(icons::starOutline).needs(levelNeeds).about("Takes away all your stars"),
     Toggle("Police ignore me", ignored)
         .icon(icons::policeStation)
-        .needs(needs<menu::natives::policeIgnore, menu::natives::crimesIgnore>)
-        .about("The police leave you alone and new crimes add no stars; the ones you have stay"),
+        .needs(needs<menu::natives::policeIgnore>)
+        .about("The police leave you alone and do not act against you; new crimes still add stars"),
 };
 
 constexpr Item policeItems[] = {
