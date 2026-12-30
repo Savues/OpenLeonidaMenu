@@ -12,4 +12,4 @@ All changes are in four commits on top of `024b566`:
 | `78b4996` | **`Open doors (parked cars)` shuts the doors again when switched off.** It used to have only the `if (doorsOpen)` branch; now it is a `TrafficSwitch` with `shutParked` as undo (60 m, once). | Turning the switch off left every door it opened open; Leonida closes them. |
 
 Tests: `make test` (menu 645 tests incl. new ones in `test_language.cpp`, `test_wanted.cpp`, `test_nearby.cpp`;
-base 438 incl. `test_translation.cpp`). Build: PS5 payload SDK + clang; see the fork's build notes in our private repo.
+base 438 incl. `test_translation.cpp`). Build: a PS5 payload SDK plus clang/lld and LLVM tools (`make release PS5_PAYLOAD_SDK=<path>`).
