@@ -82,25 +82,24 @@ class ShelfPreview {
   public:
     [[nodiscard]] constexpr bool &isOn() { return isOn_; }
 
-    /* Runs each frame. `mayTry` is false when nothing may be shown (for example while the outfit is locked). */
     void frame(bool mayTry);
-
-    /* Keeps what is shown, and leaves this row alone until the cursor moves. */
     void commit(const ol::Item *row);
-
     [[nodiscard]] bool isPreviewing(const ol::ClothesPiece &piece) const;
-
-    /* Drops the preview without putting anything back. */
     void forget();
 
   private:
+    void remember();
     void putBack();
+    void touch(ol::ClothesSlot slot);
 
     bool isOn_ = true;
     bool active_ = false;
-    ol::ClothesSlot slot_ = ol::ClothesSlot::None;
-    ol::ClothesPiece original_ = {};
+    ol::ClothesPiece original_[ol::mostClothesOnPerson] = {};
+    int32_t originalCount_ = 0;
+    ol::ClothesSlot touched_[ol::mostClothesOnPerson] = {};
+    int32_t touchedCount_ = 0;
     ol::ClothesPiece shown_ = {};
+    bool hasShown_ = false;
     const ol::Item *dismissed_ = nullptr;
 };
 

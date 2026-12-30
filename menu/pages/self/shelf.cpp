@@ -203,6 +203,25 @@ bool Shelf::previewOf(const Item &item, ClothesPiece &piece, bool &emptyRow) con
     return true;
 }
 
+void ShelfPreview::touch(ClothesSlot slot) {
+    for (int32_t i = 0; i < touchedCount_; i++) {
+        if (touched_[i] == slot) {
+            return;
+        }
+    }
+    if (touchedCount_ < ol::mostClothesOnPerson) {
+        touched_[touchedCount_++] = slot;
+    }
+}
+
+void ShelfPreview::remember() {
+    active_ = true;
+    originalCount_ = Dresser::clothes().pieces({original_, ol::mostClothesOnPerson}).size();
+    touchedCount_ = 0;
+    hasShown_ = false;
+    shown_ = {};
+}
+
 void ShelfPreview::frame(bool mayTry) {
     if (!isOn_ || !mayTry) {
         putBack();
@@ -225,39 +244,39 @@ void ShelfPreview::frame(bool mayTry) {
         putBack();
         return;
     }
-    if (active_ && slot != slot_) {
-        putBack();
-    }
-    if (!active_) {
-        active_ = true;
-        slot_ = slot;
-        original_ = dresser.pieceIn(slot);
-        shown_ = original_;
-    }
     const ClothesPiece wanted = emptyRow ? ClothesPiece{.id = 0, .slot = slot} : piece;
-    if (!(shown_ == wanted)) {
+    if (!active_) {
+        remember();
+    }
+    if (!hasShown_ || shown_.id != wanted.id || shown_.style != wanted.style || shown_.slot != wanted.slot) {
+        hasShown_ = true;
         shown_ = wanted;
+        touch(wanted.slot);
         if (wanted.id != 0) {
             dresser.putOn(wanted);
         } else {
-            dresser.takeOff(slot);
+            dresser.takeOff(wanted.slot);
         }
     }
 }
 
 void ShelfPreview::commit(const Item *row) {
     active_ = false;
+    hasShown_ = false;
     shown_ = {};
     dismissed_ = row;
 }
 
 bool ShelfPreview::isPreviewing(const ClothesPiece &piece) const {
-    return active_ && slot_ == piece.slot && shown_ == piece;
+    return active_ && hasShown_ && piece.id != 0 && shown_.id == piece.id && shown_.slot == piece.slot;
 }
 
 void ShelfPreview::forget() {
     active_ = false;
+    hasShown_ = false;
     shown_ = {};
+    originalCount_ = 0;
+    touchedCount_ = 0;
     dismissed_ = nullptr;
 }
 
@@ -266,13 +285,12 @@ void ShelfPreview::putBack() {
         return;
     }
     active_ = false;
-    if (dresser.pieceIn(slot_) == original_) {
-        return;
+    hasShown_ = false;
+    for (int32_t i = 0; i < touchedCount_; i++) {
+        dresser.takeOff(touched_[i]);
     }
-    if (original_.id != 0) {
-        dresser.putOn(original_);
-    } else {
-        dresser.takeOff(slot_);
+    for (int32_t i = 0; i < originalCount_; i++) {
+        dresser.putOn(original_[i]);
     }
 }
 
