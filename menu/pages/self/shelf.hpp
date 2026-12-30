@@ -24,6 +24,12 @@ class Shelf {
     /* For the pages with these rows: the garment in the colour that is chosen. */
     static ol::Texture pictureOf(const ol::Item &item);
 
+    /* Whether the row is one of the shelf's: fills in the piece it would put on, or says it is the None row that
+     * empties the slot. */
+    [[nodiscard]] bool previewOf(const ol::Item &item, ol::ClothesPiece &piece, bool &emptyRow) const;
+
+    [[nodiscard]] ol::ClothesSlot emptiedSlot() const { return emptied_; }
+
   private:
     static constexpr int32_t mostRows = 256;
     static constexpr int32_t textRoom = 20000;
@@ -61,9 +67,41 @@ class Shelf {
     const char *colours_[ol::mostClothesInSlot + mostRows] = {}; /* those of each garment end with nullptr */
     FixedList<Garment, mostRows> garments_;
     ol::Item items_[mostRows + 1];
+    int32_t rowCount_ = 0;
+    bool previewable_ = false;
     ol::ClothesSlot emptied_ = ol::ClothesSlot::None;
     char texts_[textRoom] = {};
     int32_t textSize_ = 0;
 };
 
 extern Shelf shelf;
+
+/* Wears the piece under the cursor so it can be seen before it is chosen: Cross keeps it, moving on or closing the
+ * menu puts back what was there. */
+class ShelfPreview {
+  public:
+    [[nodiscard]] constexpr bool &isOn() { return isOn_; }
+
+    /* Runs each frame. `mayTry` is false when nothing may be shown (for example while the outfit is locked). */
+    void frame(bool mayTry);
+
+    /* Keeps what is shown, and leaves this row alone until the cursor moves. */
+    void commit(const ol::Item *row);
+
+    [[nodiscard]] bool isPreviewing(const ol::ClothesPiece &piece) const;
+
+    /* Drops the preview without putting anything back. */
+    void forget();
+
+  private:
+    void putBack();
+
+    bool isOn_ = true;
+    bool active_ = false;
+    ol::ClothesSlot slot_ = ol::ClothesSlot::None;
+    ol::ClothesPiece original_ = {};
+    ol::ClothesPiece shown_ = {};
+    const ol::Item *dismissed_ = nullptr;
+};
+
+extern ShelfPreview preview;

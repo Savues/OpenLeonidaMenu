@@ -7619,5 +7619,7 @@
   "Shipwrecks ({})": "沉船 ({})",
   "Statues ({})": "雕像 ({})",
   "Stunt jumps ({})": "特技跳跃 ({})",
-  "Viewpoints ({})": "观景点 ({})"
+  "Viewpoints ({})": "观景点 ({})",
+  "Preview clothes": "预览衣服",
+  "Shows on you the clothes under the cursor; Cross keeps them, leaving puts back what you had": "把光标所指的衣服穿在你身上预览；按叉键确认保留，离开就换回原来的"
 }
