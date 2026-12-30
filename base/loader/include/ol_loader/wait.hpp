@@ -12,7 +12,7 @@ namespace ol::loader {
  * this waits five minutes for the process, then gives it time to finish loading its modules. A game
  * that closes again may be started once more. Gives up at once on a game version without offsets.
  * Only reads the game. Returns nothing when the loader should exit, also because a newer one came. */
-std::optional<Game> waitForGame(const LoaderLock &lock);
+std::optional<Game> waitForGame(const LoaderLock &lock, bool forever = false);
 
 enum class StoryWait : uint8_t { Ready, GameClosed, TimedOut, Replaced };
 
