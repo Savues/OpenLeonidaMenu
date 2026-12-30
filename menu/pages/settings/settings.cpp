@@ -13,6 +13,10 @@ constexpr Item allOffItems[] = {
 };
 
 constexpr Item lookSettingItems[] = {
+    Choice("Language", language, languageNames)
+        .id("language")
+        .onChange(useLanguage)
+        .about("English or simplified Chinese. Chinese needs the game itself in Chinese"),
     Choice("Theme", config.theme.accent, themeNames)
         .icon(icons::brush)
         .color([](const Item & /*item*/) { return colorOf(config.theme, ColoredPart::Message); })

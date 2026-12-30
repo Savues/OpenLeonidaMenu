@@ -5,6 +5,7 @@
 #include "core/host.hpp"
 #include "core/notice.hpp"
 #include "ol/log.hpp"
+#include "ol/translation.hpp"
 #include "ol/memory.hpp"
 #include "ol/native.hpp"
 #include "ol/text.hpp"
@@ -100,7 +101,7 @@ bool showHelp(const char *text) {
     const bool isNew = !isOnScreen(text);
     noteMessage(text, isNew);
     if (isNew) {
-        show(manager, text);
+        show(manager, Translated(text).text());
         TextWriter(lastHelp).append(text);
         lastHelpTime = clockMicroseconds();
     }

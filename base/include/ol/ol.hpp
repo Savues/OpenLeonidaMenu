@@ -49,6 +49,7 @@
 #include "ol/text.hpp"
 #include "ol/theme.hpp"
 #include "ol/towing.hpp"
+#include "ol/translation.hpp"
 #include "ol/types.hpp"
 #include "ol/update.hpp"
 #include "ol/vehicle.hpp"

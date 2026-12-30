@@ -1,5 +1,7 @@
 #include "core/view.hpp"
 
+#include "ol/translation.hpp"
+
 #include "core/notice.hpp"
 #include "core/panel.hpp"
 #include "core/preview.hpp"
@@ -169,7 +171,7 @@ void fillExplanation(View &view, const Navigation::Level &level) {
         text = "Left stick or D-pad: stronger, paler, brighter, darker. L1 and R1: another hue";
     }
     if (notice || text) {
-        TextWriter(view.explanation).append(notice ? notice : text);
+        TextWriter(view.explanation).append(Translated(notice ? notice : text).text());
     }
     view.message = notice ? noticeKind() : NoticeKind::None;
     view.flash = noticeFlash();
