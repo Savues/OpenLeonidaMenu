@@ -20,6 +20,7 @@ bool ignored;
 bool noCrimes;
 bool policeOnMap;
 bool policeBlink = true;
+int32_t blinkSpeed = 1; /* index into blinkNames: faster than the 30 frames it was */
 int32_t difficulty;
 int32_t limit;            /* 0 for the game's own, or one more than the stars */
 int32_t stars;            /* on the page: what the player has, or has just chosen */
@@ -100,12 +101,14 @@ void keepLevel(const Player &player) {
     }
 }
 
+constexpr uint32_t blinkFramesFor[] = {8, 15, 30, 60};
+
 /* The police near the player. */
 class PoliceMarks {
   public:
     static void update() {
         constexpr uint32_t framesBetween = 4;
-        constexpr uint32_t blinkFrames = 30;       /* the other colour this often: red, blue, red, blue */
+        const uint32_t blinkFrames = blinkFramesFor[blinkSpeed >= 0 && blinkSpeed < 4 ? blinkSpeed : 1];
         constexpr uint32_t redStyle = 0x66c728b8;  /* BLIP_STYLE_DEBUG_RED: the small dot of the game, red */
         constexpr uint32_t blueStyle = 0x29bd62ed; /* BLIP_STYLE_DEBUG_BLUE: the small dot of the game, blue */
         constexpr float reach = 250.0F;            /* metres */
@@ -224,10 +227,13 @@ void clear() {
     setStars();
 }
 
+constexpr const char *blinkNames[] = {"Very fast", "Fast", "Normal", "Slow", nullptr};
+
 constexpr Setting settings[] = {
     {"never_wanted", neverWanted, false},     {"police_ignore", ignored, false},
     {"crimes_add_no_stars", noCrimes, false}, {"police_on_map", policeOnMap, false},
-    {"police_blink", policeBlink, true},      {"incognito", incognito, false},
+    {"police_blink", policeBlink, true},      {"police_blink_speed", blinkSpeed, blinkNames, 1},
+    {"incognito", incognito, false},
 };
 
 constexpr const char *difficultyNames[] = {"Game's own", "Very easy", "Easy", "Normal", "Hard", "Very hard", nullptr};
@@ -272,6 +278,9 @@ constexpr Item policeItems[] = {
     Toggle("Blink police on the map", policeBlink)
         .needs(needs<mapMarkNeeds, nearbyNeeds, menu::natives::pedGroup, natives::entityHealth>)
         .about("The police marks blink red and blue; off leaves them one steady blue dot"),
+    Choice("Blink speed", blinkSpeed, blinkNames)
+        .needs(needs<mapMarkNeeds, nearbyNeeds, menu::natives::pedGroup, natives::entityHealth>)
+        .about("How often the police marks change colour while they blink"),
     Choice("Police difficulty", difficulty, difficultyNames)
         .icon(icons::policeStation)
         .needs(needs<menu::natives::policeDifficulty, menu::natives::policeResetDifficulty>)

@@ -7626,5 +7626,7 @@
  "On now": "开着的修改",
  "Used last": "最近用过",
  "Blink police on the map": "警察点红蓝闪烁",
- "The police marks blink red and blue; off leaves them one steady blue dot": "警察点红蓝交替闪烁；关闭后保持一个蓝色点"
+ "The police marks blink red and blue; off leaves them one steady blue dot": "警察点红蓝交替闪烁；关闭后保持一个蓝色点",
+ "Blink speed": "闪烁速度",
+ "How often the police marks change colour while they blink": "闪烁时警察点多快换一次颜色"
 }
