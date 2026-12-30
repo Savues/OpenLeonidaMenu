@@ -227,11 +227,6 @@ void clear() {
     setStars();
 }
 
-/* One stage of what the game itself does when it lets a suspect go, each as its own step. */
-void endChaseStep() {
-    natives::wantedEndChase.call(Player::current(), 0x11ca4541, 0, 0);
-}
-
 void endSearchStep() {
     natives::wantedEndSearch.call(Player::current());
 }
@@ -289,14 +284,10 @@ constexpr Item policeItems[] = {
         .withoutPosition()
         .needs(needs<natives::wantedMax, natives::wantedPoints, natives::wantedSetMaxPoints>)
         .about("You never get more stars than this"),
-    Action("End the chase", endChaseStep)
+    Action("End the search for now", endSearchStep)
         .icon(icons::starOutline)
         .needs(levelNeeds)
-        .about("Stops the chase but keeps your stars, so the police start searching"),
-    Action("End the search", endSearchStep)
-        .icon(icons::starOutline)
-        .needs(levelNeeds)
-        .about("Stops the police searching for you; they do not know where you are"),
+        .about("The police stop looking for you, but your case stays and they may know you"),
     Action("Forget my crimes", clearRecordStep)
         .icon(icons::starOutline)
         .needs(levelNeeds)
