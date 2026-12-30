@@ -211,6 +211,9 @@ class Clothes {
     bool change(List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff) const;
 
     bool putOn(const ClothesPiece &piece) const { return change({&piece, 1}, {}); }
+
+    /* Puts an outfit back exactly as it was, even without a top: adds no clothes that were not there. */
+    bool restore(List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff) const;
     bool takeOff(ClothesSlot slot) const { return change({}, {&slot, 1}); }
 
     /* Takes off all clothes and accessories, without putting anything back on. */

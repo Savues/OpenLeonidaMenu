@@ -691,6 +691,10 @@ bool Clothes::change(List<const ClothesPiece> putOn, List<const ClothesSlot> tak
     return tailor.start(wearer_, putOn, takeOff);
 }
 
+bool Clothes::restore(List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff) const {
+    return tailor.start(wearer_, putOn, takeOff, false);
+}
+
 bool Clothes::strip() const {
     static ClothesPiece room[mostClothesOnPerson];
     static ClothesSlot slots[mostClothesOnPerson];

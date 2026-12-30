@@ -106,4 +106,21 @@ TEST(pressingCrossAgainAfterConfirmingTakesItOff) {
     CHECK(countOf(town.wardrobe.worn(), ShirtA) == 0);
 }
 
+TEST(previewingAJacketWithNoTopOnAndLeavingTakesTheAutoShirtOffToo) {
+    test::start();
+    PreviewTown town({Chinos});
+    CHECK(countOf(town.wardrobe.worn(), TeeA) == 0);
+    rows::choose("Tops");
+    rows::choose("Jackets");
+    CHECK(rows::select("Biker jacket"));
+    test::frames(60);
+    CHECK(countOf(town.wardrobe.worn(), JacketA) == 1);
+    CHECK(countOf(town.wardrobe.worn(), TeeA) == 1); /* the game adds a top under a jacket */
+
+    PreviewTown::leave();
+    CHECK(countOf(town.wardrobe.worn(), JacketA) == 0);
+    CHECK(countOf(town.wardrobe.worn(), TeeA) == 0); /* the added top must go too */
+    CHECK(countOf(town.wardrobe.worn(), Chinos) == 1);
+}
+
 } // namespace
