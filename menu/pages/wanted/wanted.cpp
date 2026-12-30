@@ -104,36 +104,36 @@ class PoliceMarks {
   public:
     static void update() {
         constexpr uint32_t framesBetween = 4;
-        constexpr uint32_t blinkFrames = 15;  /* the other colour this often: red, blue, red, blue */
-        constexpr uint32_t blue = 0xffff6600; /* the bytes are red, green, blue, alpha */
-        constexpr uint32_t red = 0xff0000ff;
-        constexpr float reach = 250.0F; /* metres */
+        constexpr uint32_t blinkFrames = 30;       /* the other colour this often: red, blue, red, blue */
+        constexpr uint32_t redStyle = 0x66c728b8;  /* BLIP_STYLE_DEBUG_RED: the small dot of the game, red */
+        constexpr uint32_t blueStyle = 0x29bd62ed; /* BLIP_STYLE_DEBUG_BLUE: the small dot of the game, blue */
+        constexpr float reach = 250.0F;            /* metres */
         if (policeOnMap && frameNumber() % framesBetween != 0) {
             return;
         }
-        shown_ = 0;
+        const uint32_t style = (frameNumber() / blinkFrames) % 2 == 0 ? blueStyle : redStyle;
+        found_ = 0;
         if (policeOnMap) {
-            eachNear(EntityKind::Person, reach, [](const Entity &entity) { consider(entity.asPerson()); });
+            eachNear(EntityKind::Person, reach, [](const Entity &entity) {
+                if (found_ < count(places_) && groupOf(entity.asPerson()) == PersonGroup::Police &&
+                    entity.asPerson().isAlive()) {
+                    places_[found_++] = entity.asPerson().position();
+                }
+            });
         }
-        for (int32_t i = shown_; i < count(marks_); i++) {
-            marks_[i].hide();
-        }
-        const uint32_t colour = (frameNumber() / blinkFrames) % 2 == 0 ? blue : red;
-        const GameMarks all;
-        for (int32_t i = 0; i < shown_; i++) {
-            all.setColour(marks_[i].number(), colour);
+        for (int32_t i = 0; i < count(marks_); i++) {
+            if (i < found_) {
+                marks_[i].show(places_[i], style); /* a new style makes a new mark, which the game paints anew */
+            } else {
+                marks_[i].hide();
+            }
         }
     }
 
   private:
-    static void consider(const Person &person) {
-        if (shown_ < count(marks_) && groupOf(person) == PersonGroup::Police && person.isAlive()) {
-            marks_[shown_++].show(person.position());
-        }
-    }
-
     static inline MapMark marks_[16];
-    static inline int32_t shown_ = 0;
+    static inline Vec3 places_[16];
+    static inline int32_t found_ = 0;
 };
 
 /* The game's own switch for people leaves out animals and those who noticed the player before. */

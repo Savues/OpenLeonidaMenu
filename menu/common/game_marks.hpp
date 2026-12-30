@@ -31,9 +31,6 @@ class GameMarks {
     /* The one that the game leads the player to, or an empty one. It can be the waypoint. */
     [[nodiscard]] GameMark followed() const;
 
-    /* Gives the mark this colour: 0xAABBGGRR (the bytes in memory are R, G, B, A). False when it is gone. */
-    bool setColour(uint32_t number, uint32_t colour) const;
-
     /* Steps over the free slots. */
     class Iterator {
       public:

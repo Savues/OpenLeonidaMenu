@@ -25,9 +25,14 @@ void removeMark(uint32_t number) {
 
 } // namespace
 
-void MapMark::show(const Vec3 &place) {
+void MapMark::show(const Vec3 &place, uint32_t style) {
+    const uint32_t want = style != 0 ? style : dotStyle;
+    if (mark_ != 0 && shownStyle_ != want) {
+        hide(); /* the style belongs to how it was made: make another one */
+    }
     if (mark_ == 0 || !menu::natives::mapMarkMove.call<bool>(mark_, place)) {
-        mark_ = menu::natives::mapMarkAdd.call<uint32_t>(dotStyle, place);
+        mark_ = menu::natives::mapMarkAdd.call<uint32_t>(want, place);
+        shownStyle_ = want;
     }
 }
 
