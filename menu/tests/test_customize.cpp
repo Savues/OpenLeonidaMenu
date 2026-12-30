@@ -326,7 +326,7 @@ TEST(asksBeforeASavedVehicleIsLost) {
     test::press(buttons::cross);
     test::frame();
     CHECK(test::shows(">1/2<"));
-    CHECK(test::shows(">Clear<")); /* the other one still has what was chosen for it */
+    CHECK(test::shows(">Clear slot<")); /* the other one still has what was chosen for it */
 }
 
 TEST(sortsNumbersByTheirSize) {

@@ -286,7 +286,7 @@ TEST(aPlaceOnTheWheelIsUsedWhateverLeftAndRightChose) {
     CHECK(rows::choose("My places"));
     CHECK(rows::select("Pier"));
     test::press(buttons::padLeft);
-    CHECK(test::shows(">Clear<"));
+    CHECK(test::shows(">Clear slot<"));
     test::press(test::openCombo);
     const RowPath path("teleport/my_places/slot_4");
     CHECK(useRowAt(path).result == UsedRow::Acted);
