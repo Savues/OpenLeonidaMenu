@@ -36,9 +36,10 @@ inline constexpr int32_t vehicleKinds = static_cast<int32_t>(VehicleKind::Traile
 struct VehicleInfo {
     VehicleModel model = VehicleModel::None;
     const char *englishName = "";
-    const char *make = ""; /* who makes it in the game, such as "Karin", or empty: the same in every language */
-    Texture picture;       /* some have none */
-    uint32_t textKey = 0;  /* of the name in the game, or 0 when it has none or gives several the same */
+    const char *make = "";      /* who makes it in the game, such as "Karin", or empty: the same in every language */
+    Texture picture;            /* some have none */
+    uint32_t textKey = 0;       /* of the name in the game, or 0 when it has none or gives several the same */
+    uint32_t sharedTextKey = 0; /* the game's key when its name is shared with other models, or 0 */
     VehicleKind kind = VehicleKind::Super;
 };
 
@@ -49,7 +50,8 @@ List<const VehicleInfo> vehiclesOf(VehicleKind kind);
 /* Or nullptr. */
 const VehicleInfo *infoOf(VehicleModel model);
 
-/* In the player's language when the game has it, or else in English. Do not keep it, like any gameText. */
+/* In the player's language when the game has it (even a name shared with other models), or else in English.
+ * Do not keep it, like any gameText. */
 const char *nameOf(const VehicleInfo &info);
 
 /* A title for a group, such as "Sedans". */

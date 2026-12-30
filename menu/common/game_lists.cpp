@@ -1,5 +1,7 @@
 #include "common/game_lists.hpp"
 
+#include "ol/game_text.hpp"
+
 using namespace ol;
 
 namespace {
@@ -24,6 +26,9 @@ static_assert(count(weaponIcons) == weaponKinds, "one icon for each kind");
 /* The groups of a list from the game. Names are copied: the game may move its texts. */
 template <typename Info, typename Kind, int32_t kinds, int32_t most> class Groups {
   public:
+    static const VehicleInfo *vehicleInfo(const VehicleInfo &info) { return &info; }
+    static const VehicleInfo *vehicleInfo(const WeaponInfo & /*info*/) { return nullptr; }
+
     List<const CatalogGroup> write(List<const Info> (*listOfKind)(Kind), const uint32_t (&icons)[kinds]) {
         int32_t used = 0;
         for (int32_t i = 0; i < kinds; i++) {
@@ -48,7 +53,13 @@ template <typename Info, typename Kind, int32_t kinds, int32_t most> class Group
     static const char *foundBy(const WeaponInfo & /*info*/) { return nullptr; }
 
     void writeEntry(int32_t index, const Info &info) {
-        TextWriter(names_[index]).append(nameOf(info));
+        TextWriter out(names_[index]);
+        out.append(nameOf(info));
+        if (const auto *const vehicle = vehicleInfo(info); vehicle && vehicle->textKey == 0 &&
+                                                           vehicle->sharedTextKey != 0 &&
+                                                           gameText(vehicle->sharedTextKey) != nullptr) {
+            out.append(" (").append(info.englishName).append(')');
+        }
         entries_[index] = {
             .name = names_[index],
             .id = idOf(info),
