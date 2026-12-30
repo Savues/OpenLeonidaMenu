@@ -27,6 +27,12 @@ struct Translation {
 /* What is used from now on, or nullptr for English. It has to stay where it is. */
 void useTranslation(const Translation *translation);
 
+/* Fills `out` with the name the game itself uses for this text, in the language of the player, when it has one. */
+using GameNameLookup = bool (*)(const char *text, char *out, int32_t room);
+
+/* The names that come from the game rather than the table, such as the places on the map. nullptr for none. */
+void useGameNameLookup(GameNameLookup lookup);
+
 /* A text in the chosen language. */
 class Translated {
   public:

@@ -1,5 +1,6 @@
 #include "settings/settings.hpp"
 
+#include "common/place_keys.hpp"
 #include "lang/tables.hpp"
 
 using namespace ol;
@@ -23,6 +24,7 @@ constexpr Setting settings[] = {
 
 void useLanguage() {
     constexpr const Translation *translations[] = {&simplifiedChinese, nullptr};
+    useGameNameLookup(gamePlaceName);
     useTranslation(translations[language]);
 }
 

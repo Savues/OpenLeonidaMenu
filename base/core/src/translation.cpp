@@ -7,6 +7,7 @@ namespace ol {
 namespace {
 
 const Translation *current;
+GameNameLookup gameNames;
 
 constexpr bool isDigit(char letter) {
     return letter >= '0' && letter <= '9';
@@ -201,7 +202,20 @@ void useTranslation(const Translation *translation) {
     __atomic_store_n(&current, translation, __ATOMIC_RELEASE);
 }
 
+void useGameNameLookup(GameNameLookup lookup) {
+    __atomic_store_n(&gameNames, lookup, __ATOMIC_RELEASE);
+}
+
 Translated::Translated(const char *text) : text_(text) {
+    if (text) {
+        /* What the game calls it comes first: it is in the language of the player already. */
+        if (const GameNameLookup lookup = __atomic_load_n(&gameNames, __ATOMIC_ACQUIRE)) {
+            if (lookup(text, buffer_, static_cast<int32_t>(sizeof buffer_))) {
+                text_ = buffer_;
+                return;
+            }
+        }
+    }
     const Translation *const translation = __atomic_load_n(&current, __ATOMIC_ACQUIRE);
     if (!translation || !text || !hasLetters(text)) {
         return;
