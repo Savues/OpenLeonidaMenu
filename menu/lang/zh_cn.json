@@ -2991,7 +2991,6 @@
   "Keeps the number of stars that you have now": "维持你现在的星星数",
   "New crimes give you no stars; the ones you have stay": "新的犯罪不会加星；原本的会留着",
   "You never get more stars than this": "你的星星不会超过这个数",
-  "The police leave you alone and new crimes add no stars; the ones you have stay": "警察不理你，新的犯罪也不加星；原本的会留着",
   "Marks up to # police officers within # m": "标出最多 # 个、# 公尺内的警察",
   "How dangerous the police are": "警察有多危险",
   "Assist": "辅助",
@@ -3482,5 +3481,6 @@
   "Police, emergency services and gangs": "警察、紧急服务与帮派",
   "Random model per guard": "每个保镖随机模型",
   "Random outfit per guard": "每个保镖随机服装",
-  "Who new guards are; disabled while the row below is on": "新保镖的身份；下一项开启时此项不可用"
+  "Who new guards are; disabled while the row below is on": "新保镖的身份；下一项开启时此项不可用",
+  "The police leave you alone; crimes still add stars (Crimes add no stars is separate)": "警察不理你、不动手，但新犯罪仍会加星（不想加星用“犯罪不加星”）"
 }
