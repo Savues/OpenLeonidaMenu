@@ -148,7 +148,12 @@ struct Entry : VehicleInfo {
     }
 
     /* Where the game has no name, or the same one for several. */
-    [[nodiscard]] constexpr Entry withoutText() const { return withText(0); }
+    [[nodiscard]] constexpr Entry withoutText() const {
+        Entry copy = *this;
+        copy.sharedTextKey = copy.textKey;
+        copy.textKey = 0;
+        return copy;
+    }
 };
 
 constexpr VehicleInfo vehicles[] = {
@@ -573,6 +578,9 @@ const VehicleInfo *infoOf(VehicleModel model) {
 
 const char *nameOf(const VehicleInfo &info) {
     const char *text = gameText(info.textKey);
+    if (!text && info.sharedTextKey != 0) {
+        text = gameText(info.sharedTextKey);
+    }
     return text ? text : info.englishName;
 }
 

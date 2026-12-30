@@ -25,6 +25,20 @@ TEST(findsTheGamesTexts) {
     CHECK_EQUAL(nameOf(buffalo), "Buffalo (2007)");
 }
 
+TEST(aSharedVehicleNameStillComesFromTheGame) {
+    test::startWithoutHud();
+    FakeTexts texts;
+    const VehicleInfo &wheelchair = *infoOf(VehicleModel::Wheelchair);
+    CHECK_EQUAL(wheelchair.textKey, 0U); /* the game shares the name of this one with other models */
+    CHECK(wheelchair.sharedTextKey != 0U);
+    texts.plain.textOrCount = "Fauteuil roulant";
+    texts.groups[FakeTexts::groupOf(wheelchair.sharedTextKey)].put(static_cast<int32_t>(wheelchair.sharedTextKey % 16),
+                                                                   wheelchair.sharedTextKey, texts.plain);
+    CHECK_EQUAL(nameOf(wheelchair), "Fauteuil roulant");
+    const VehicleInfo &apc = *infoOf(VehicleModel::APC);
+    CHECK_EQUAL(nameOf(apc), apc.englishName); /* the game has no name for this one */
+}
+
 TEST(looksInTheNextGroupAfterAFullOne) {
     test::startWithoutHud();
     FakeTexts texts;
