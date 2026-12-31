@@ -96,6 +96,17 @@ LentTies::Answer Dresser::borrowTie() const {
     return LentTies::Answer::Ready;
 }
 
+void Dresser::restore(const ClothesPiece *pieces, int32_t count, const ClothesSlot *slots, int32_t slotCount) {
+    wanted_.clear();
+    for (int32_t i = 0; i < count; i++) {
+        want(pieces[i]);
+    }
+    for (int32_t i = 0; i < slotCount; i++) {
+        want({.id = 0, .slot = slots[i]});
+    }
+    isRestore_ = true;
+}
+
 void Dresser::frame() {
     static ClothesPiece room[mostClothesOnPerson];
     static ClothesSlot emptied[mostClothesOnPerson];
@@ -133,7 +144,11 @@ void Dresser::frame() {
     }
     wanted_.clear();
     changes_++;
-    if (!clothes().change({room, added}, {emptied, emptiedCount}, !allowPartialNudity)) {
+    const bool isRestore = isRestore_;
+    isRestore_ = false;
+    const bool accepted = isRestore ? clothes().restore({room, added}, {emptied, emptiedCount})
+                                    : clothes().change({room, added}, {emptied, emptiedCount}, !allowPartialNudity);
+    if (!accepted) {
         showProblem("The game did not accept these clothes.");
     }
 }

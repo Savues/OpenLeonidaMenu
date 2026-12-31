@@ -463,6 +463,7 @@ bool isUnaware() {
 
 TEST(marksThePoliceOnTheMap) {
     openWantedNear(police);
+    CHECK(rows::choose("Blink police on the map")); /* steady marks: blinking makes another one now and then */
     CHECK(rows::choose("Police on the map"));
     test::frames(8);
     CHECK_EQUAL(AddMark::count, 1);

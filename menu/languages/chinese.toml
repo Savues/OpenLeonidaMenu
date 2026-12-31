@@ -4403,6 +4403,17 @@ letters = "chinese"
 # In base/core/src/wheel_view.cpp
 "L1 / R1: page {1}" = "L1 / R1：第 {1} 页"
 
+"End the search for now" = "结束搜捕（转红星留案底）"
+"Police stop looking, but your record stays: you are flagged again if seen here" = "警察不再主动搜你，但案底还在；在这里被认出会立刻恢复星级"
+"Forget my crimes" = "清除案底"
+"Clears the wanted record and your stars" = "清除案底记录并去掉星星"
+"Blink police on the map" = "警察点红蓝闪烁"
+"The police marks blink red and blue; off leaves them one steady blue dot" = "警察点红蓝交替闪烁；关闭后保持一个蓝色点"
+"Blink speed" = "闪烁速度"
+"How often the police marks change colour while they blink" = "闪烁时警察点多快换一次颜色"
+"Preview clothes" = "预览衣服"
+"Shows on you the clothes under the cursor; Cross keeps them, leaving puts back what you had" = "光标移到衣服上先在你身上试穿；按叉键保留，离开则不保留"
+
 [texts.attachments]
 "Barrel" = "枪管"
 "Grip" = "握把"

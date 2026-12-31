@@ -18,6 +18,8 @@ bool noCrimes;
 bool losesStars;
 bool frozen;
 bool policeOnMap;
+bool policeBlink = true;
+int32_t blinkSpeed = 2; /* index into blinkNames */
 int32_t difficulty;
 int32_t limit;            /* 0 for the game's own, or one more than the stars */
 int32_t stars;            /* on the page: what the player has, or has just chosen */
@@ -101,31 +103,47 @@ void keepLevel(const Player &player) {
 }
 
 /* The police near the player. */
+constexpr uint32_t blinkFramesFor[] = {8, 15, 30, 60};
+
 class PoliceMarks {
   public:
     static void update() {
         constexpr uint32_t framesBetween = 4;
-        constexpr float reach = 250.0F; /* metres */
+        constexpr uint32_t redStyle = 0x66c728b8;  /* BLIP_STYLE_DEBUG_RED: the small dot of the game, red */
+        constexpr uint32_t blueStyle = 0x29bd62ed; /* BLIP_STYLE_DEBUG_BLUE: the small dot of the game, blue */
+        constexpr float reach = 250.0F;            /* metres */
+        const uint32_t blinkFrames = blinkFramesFor[blinkSpeed >= 0 && blinkSpeed < 4 ? blinkSpeed : 2];
+        const uint32_t style = !policeBlink ? 0 : (frameNumber() / blinkFrames) % 2 == 0 ? blueStyle : redStyle;
         if (policeOnMap && frameNumber() % framesBetween != 0) {
             return;
         }
-        shown_ = 0;
+        found_ = 0;
         if (policeOnMap) {
             eachNear(EntityKind::Person, reach, [](const Entity &entity) { consider(entity.asPerson()); });
         }
+        shown_ = found_;
+        for (int32_t i = 0; i < found_; i++) {
+            places_[i] = foundPlaces_[i];
+        }
         for (int32_t i = shown_; i < count(marks_); i++) {
             marks_[i].hide();
+        }
+        for (int32_t i = 0; i < shown_; i++) {
+            marks_[i].show(places_[i], style);
         }
     }
 
   private:
     static void consider(const Person &person) {
-        if (shown_ < count(marks_) && groupOf(person) == PersonGroup::Police && person.isAlive()) {
-            marks_[shown_++].show(person.position());
+        if (found_ < count(marks_) && groupOf(person) == PersonGroup::Police && person.isAlive()) {
+            foundPlaces_[found_++] = person.position();
         }
     }
 
     static inline MapMark marks_[16];
+    static inline Vec3 foundPlaces_[16];
+    static inline Vec3 places_[16];
+    static inline int32_t found_ = 0;
     static inline int32_t shown_ = 0;
 };
 
@@ -246,6 +264,18 @@ void clear() {
     setStars();
 }
 
+constexpr const char *blinkNames[] = {"Very fast", "Fast", "Normal", "Slow", nullptr};
+
+void endSearchStep() {
+    natives::wantedEndSearch.call(Player::current());
+}
+
+void clearRecordStep() {
+    natives::wantedForgetCrimes.call(Player::current());
+    natives::wantedClear.call(Player::current(), 0);
+    natives::wantedSet.call(Player::current(), 0);
+}
+
 constexpr Setting settings[] = {
     {"incognito", incognito, false},
     {"unseen_by_people", unseenByPeople, false},
@@ -253,6 +283,8 @@ constexpr Setting settings[] = {
     {"crimes_add_no_stars", noCrimes, false},
     {"lose_stars", losesStars, false},
     {"police_on_map", policeOnMap, false},
+    {"police_blink", policeBlink, true},
+    {"police_blink_speed", blinkSpeed, blinkNames, 2},
 };
 
 constexpr const char *difficultyNames[] = {"Game's own", "Very easy", "Easy", "Normal", "Hard", "Very hard", nullptr};
@@ -330,9 +362,23 @@ constexpr Item policeItems[] = {
         .withoutPosition()
         .needs(needs<natives::wantedMax, natives::wantedPoints, natives::wantedSetMaxPoints>)
         .about("You never get more stars than this"),
+    Action("End the search for now", endSearchStep)
+        .icon(icons::starOutline)
+        .needs(levelNeeds)
+        .about("Police stop looking, but your record stays: you are flagged again if seen here"),
+    Action("Forget my crimes", clearRecordStep)
+        .icon(icons::starOutline)
+        .needs(levelNeeds)
+        .about("Clears the wanted record and your stars"),
     Toggle("Police on the map", policeOnMap)
         .needs(needs<mapMarkNeeds, nearbyNeeds, menu::natives::pedGroup, natives::entityHealth>)
         .about("Marks up to 16 police officers within 250 m"),
+    Toggle("Blink police on the map", policeBlink)
+        .needs(needs<mapMarkNeeds, nearbyNeeds, menu::natives::pedGroup, natives::entityHealth>)
+        .about("The police marks blink red and blue; off leaves them one steady blue dot"),
+    Choice("Blink speed", blinkSpeed, blinkNames)
+        .needs(needs<mapMarkNeeds, nearbyNeeds, menu::natives::pedGroup, natives::entityHealth>)
+        .about("How often the police marks change colour while they blink"),
     Choice("Police difficulty", difficulty, difficultyNames)
         .icon(icons::policeStation)
         .needs(needs<menu::natives::policeDifficulty, menu::natives::policeResetDifficulty>)

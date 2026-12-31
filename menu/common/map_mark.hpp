@@ -5,11 +5,12 @@
 /* A mark on the player's map. The game may remove it, and show() then makes another one. */
 class MapMark {
   public:
-    void show(const ol::Vec3 &place);
+    void show(const ol::Vec3 &place, uint32_t style = 0);
     void hide();
 
   private:
     uint32_t mark_ = 0; /* the game's number */
+    uint32_t shownStyle_ = 0;
 };
 
 /* Removes all marks of the menu, also those that an earlier menu left behind. Those still in use come back by

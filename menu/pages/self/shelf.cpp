@@ -1,11 +1,14 @@
 #include "self/shelf.hpp"
 
 #include "common/natural_order.hpp"
+#include "ol/menu.hpp"
+#include "self/dresser.hpp"
 #include "self/fitting.hpp"
 
 using namespace ol;
 
 Shelf shelf;
+ShelfPreview preview;
 
 const char *Shelf::keep(const char *text) {
     const auto size = static_cast<int32_t>(textLength(text)) + 1;
@@ -85,8 +88,10 @@ Item Shelf::rowOf(Garment &garment) const {
 
 List<const Item> Shelf::rows(ClothesSlot emptied) {
     emptied_ = emptied;
+    previewable_ = true;
     writeRows(true);
-    return {items_, garments_.size() + (emptied != ClothesSlot::None ? 1 : 0)};
+    rowCount_ = garments_.size() + (emptied != ClothesSlot::None ? 1 : 0);
+    return {items_, rowCount_};
 }
 
 /* Marks what is worn, and shows its colour first. */
@@ -94,6 +99,7 @@ void Shelf::writeRows(bool showsWorn) {
     int32_t used = 0;
     if (emptied_ != ClothesSlot::None) {
         const Item none = Action("None", [] {
+                              preview.commit(nullptr);
                               fitting::takeOff({.slot = shelf.emptied_});
                               shelf.writeRows(false);
                           }).needs(needs<Clothes::needs>);
@@ -132,6 +138,12 @@ bool Shelf::canBeTakenOff(const ClothesPiece &piece) const {
 void Shelf::choose(const Item &item) {
     const auto &garment = item.context<Garment>();
     const ClothesPiece &chosen = shelf.chosenOf(garment);
+    const bool wasPreviewing = preview.isPreviewing(chosen);
+    preview.commit(&item);
+    if (wasPreviewing) {
+        shelf.writeRows(false);
+        return;
+    }
     if (fitting::pieceIn(chosen.slot) == chosen && shelf.canBeTakenOff(chosen)) {
         fitting::takeOff(chosen);
         shelf.writeRows(false);
@@ -166,11 +178,143 @@ void Shelf::changeColour(const Item &item) {
 }
 
 List<const Item> Shelf::rowsToTakeOff() {
+    previewable_ = false;
     int32_t used = 0;
     for (const Garment &garment : garments_) {
         items_[used++] = Action(Name{garment.name}, takeOff).with(&garment).needs(needs<Clothes::needs>);
     }
+    rowCount_ = used;
     return {items_, used};
+}
+
+bool Shelf::previewOf(const Item &item, ClothesPiece &piece, bool &emptyRow) const {
+    if (!previewable_ || &item < items_ || &item >= items_ + rowCount_) {
+        return false;
+    }
+    const auto index = static_cast<int32_t>(&item - items_);
+    if (emptied_ != ClothesSlot::None && index == 0) {
+        emptyRow = true;
+        return true;
+    }
+    if (!item.hasContext()) {
+        return false;
+    }
+    piece = chosenOf(item.context<Garment>());
+    emptyRow = false;
+    return true;
+}
+
+void ShelfPreview::touch(ClothesSlot slot) {
+    for (int32_t i = 0; i < touchedCount_; i++) {
+        if (touched_[i] == slot) {
+            return;
+        }
+    }
+    if (touchedCount_ < ol::mostClothesOnPerson) {
+        touched_[touchedCount_++] = slot;
+    }
+}
+
+void ShelfPreview::remember() {
+    active_ = true;
+    originalCount_ = Dresser::clothes().pieces({original_, ol::mostClothesOnPerson}).size();
+    touchedCount_ = 0;
+    hasShown_ = false;
+    shown_ = {};
+}
+
+void ShelfPreview::frame(bool mayTry) {
+    if (!isOn_ || !mayTry) {
+        putBack();
+        return;
+    }
+    const Item *const item = selectedItem();
+    if (item != nullptr && item == dismissed_) {
+        return;
+    }
+    dismissed_ = nullptr;
+
+    ClothesPiece piece;
+    bool emptyRow = false;
+    if (item == nullptr || !shelf.previewOf(*item, piece, emptyRow)) {
+        putBack();
+        return;
+    }
+    const ClothesSlot slot = emptyRow ? shelf.emptiedSlot() : piece.slot;
+    if (slot == ClothesSlot::None) {
+        putBack();
+        return;
+    }
+    const ClothesPiece wanted = emptyRow ? ClothesPiece{.id = 0, .slot = slot} : piece;
+    if (!active_) {
+        remember();
+    }
+    if (!hasShown_ || shown_.id != wanted.id || shown_.style != wanted.style || shown_.slot != wanted.slot) {
+        hasShown_ = true;
+        shown_ = wanted;
+        touch(wanted.slot);
+        if (wanted.id != 0) {
+            dresser.putOn(wanted);
+        } else {
+            dresser.takeOff(wanted.slot);
+        }
+    }
+}
+
+void ShelfPreview::commit(const Item *row) {
+    active_ = false;
+    hasShown_ = false;
+    shown_ = {};
+    dismissed_ = row;
+}
+
+bool ShelfPreview::isPreviewing(const ClothesPiece &piece) const {
+    return active_ && hasShown_ && piece.id != 0 && shown_.id == piece.id && shown_.slot == piece.slot;
+}
+
+void ShelfPreview::forget() {
+    active_ = false;
+    hasShown_ = false;
+    shown_ = {};
+    originalCount_ = 0;
+    touchedCount_ = 0;
+    dismissed_ = nullptr;
+}
+
+void ShelfPreview::putBack() {
+    if (!active_) {
+        return;
+    }
+    active_ = false;
+    hasShown_ = false;
+
+    static ol::ClothesSlot slots[ol::mostClothesOnPerson];
+    int32_t slotCount = 0;
+    const auto addSlot = [&](ol::ClothesSlot slot) {
+        for (int32_t i = 0; i < slotCount; i++) {
+            if (slots[i] == slot) {
+                return;
+            }
+        }
+        if (slotCount < ol::mostClothesOnPerson) {
+            slots[slotCount++] = slot;
+        }
+    };
+    for (int32_t i = 0; i < touchedCount_; i++) {
+        addSlot(touched_[i]);
+    }
+    static ol::ClothesPiece worn[ol::mostClothesOnPerson];
+    const ol::List<ol::ClothesPiece> now = Dresser::clothes().pieces({worn, ol::mostClothesOnPerson});
+    for (const ol::ClothesPiece &piece : now) {
+        bool wasInSnapshot = false;
+        for (int32_t i = 0; i < originalCount_; i++) {
+            wasInSnapshot = wasInSnapshot || (original_[i].slot == piece.slot);
+        }
+        if (!wasInSnapshot) {
+            addSlot(piece.slot);
+        }
+    }
+    dresser.restore(original_, originalCount_, slots, slotCount);
 }
 
 Texture Shelf::pictureOf(const Item &item) {

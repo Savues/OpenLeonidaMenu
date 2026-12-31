@@ -946,6 +946,10 @@ constexpr Item outfitOptionItems[] = {
     who::forPlayer(Toggle("Lock outfit", lock.isOn())
                        .needs(clothesNeeds)
                        .about("Puts your clothes back on when the game changes them, such as after a mission")),
+    who::forPlayer(
+        Toggle("Preview clothes", preview.isOn())
+            .needs(clothesNeeds)
+            .about("Shows on you the clothes under the cursor; Cross keeps them, leaving puts back what you had")),
     who::forPlayer(Choice("Random outfit every", surprises.chosen(), surpriseNames)
                        .withoutPosition()
                        .needs(clothesNeeds)
@@ -979,6 +983,7 @@ constexpr Item savedOutfitItems[] = {
 
 void init() {
     surprises.forget();
+    preview.forget();
     dresser.forget();
     othersDresser.forget();
     randomOthers.forget();
@@ -1020,6 +1025,7 @@ const Feature wardrobeFeature = {
         [] {
             surprises.frame();
             tieChoice.frame();
+            preview.frame(who::isPlayer() && !lock.isOn());
             dresser.frame();
             lock.frame();
             randomOthers.frame();

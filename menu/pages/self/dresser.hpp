@@ -14,6 +14,9 @@ class Dresser {
     [[nodiscard]] ol::ClothesPiece pieceIn(ol::ClothesSlot slot) const;
 
     void putOn(const ol::ClothesPiece &piece) { want(piece); }
+
+    /* Puts the pieces on exactly as they are, without the game adding anything (used to undo a preview). */
+    void restore(const ol::ClothesPiece *pieces, int32_t count, const ol::ClothesSlot *slots, int32_t slotCount);
     void takeOff(ol::ClothesSlot slot) { want({.id = 0, .slot = slot}); }
 
     /* Puts back what the player wore before the last change. */
@@ -26,7 +29,10 @@ class Dresser {
     void takeBackTies();
 
     /* Drops what was picked but is not on its way yet. */
-    void forget() { wanted_.clear(); }
+    void forget() {
+        wanted_.clear();
+        isRestore_ = false;
+    }
 
     /* Whether something was picked that is not on its way yet. */
     [[nodiscard]] bool isWaiting() const { return !wanted_.isEmpty(); }
@@ -38,6 +44,7 @@ class Dresser {
     [[nodiscard]] uint32_t changes() const { return changes_; }
 
   private:
+    bool isRestore_ = false;
     using Pieces = FixedList<ol::ClothesPiece, ol::mostClothesOnPerson>;
 
     /* Whom something was picked for. They may be somebody else by the time that a tie is there. */

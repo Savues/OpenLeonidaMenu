@@ -173,8 +173,8 @@ bool hasRoomInGame() {
 }
 
 /* Until story mode is up, also when the game closes on the way there and starts again. */
-std::optional<Game> waitForStory(const LoaderLock &lock) {
-    while (std::optional<Game> game = waitForGame(lock)) {
+std::optional<Game> waitForStory(const LoaderLock &lock, bool forever = false) {
+    while (std::optional<Game> game = waitForGame(lock, forever)) {
         switch (waitForStoryMode(*game, lock)) {
         case StoryWait::Ready:
             return game;
@@ -183,8 +183,12 @@ std::optional<Game> waitForStory(const LoaderLock &lock) {
         case StoryWait::Replaced:
             return std::nullopt;
         case StoryWait::TimedOut:
-            notify("Story mode did not start. Send the menu again.");
-            return std::nullopt;
+            if (!forever) {
+                notify("Story mode did not start. Send the menu again.");
+                return std::nullopt;
+            }
+            log("wait: story mode did not start yet; still waiting");
+            break;
         }
     }
     return std::nullopt;
@@ -266,16 +270,13 @@ End serve(const Game &game, const Injected &menu, LoaderLock &lock, UpdateCheck 
     return End::GameClosed;
 }
 
-int run(UpdateCheck &updateCheck) {
+bool runInOneGame(UpdateCheck &updateCheck, bool firstSession) {
     using Turn = LoaderLock::Turn;
-    constexpr long wholeProcess = -1;
-    const int nameError = thr_set_name(wholeProcess, version::processName);
-    mkdir(files::folder, 0777);
     LoaderLock lock(files::lock);
     const Turn turn = lock.waitForTurn({}, hasRoomInGame);
     const bool isMyTurn = turn == Turn::Free || turn == Turn::MadeRoom;
     /* Otherwise the log is still in use by the other loader. */
-    if (isMyTurn) {
+    if (isMyTurn && firstSession) {
         startNewLog();
     }
     log(version::menuName, " ", version::menu, " (base ", version::base, "), Build ID ", version::build, ", firmware ",
@@ -285,29 +286,27 @@ int run(UpdateCheck &updateCheck) {
         if (turn != Turn::Overtaken) {
             notify(explain(turn));
         }
-        return 0;
-    }
-    if (nameError != 0) {
-        log("process: could not be named ", version::processName, ", error ", nameError);
+        return false;
     }
     if (turn == Turn::MadeRoom) {
         log("lock: the loader before this one made room");
     }
 
-    std::optional<Game> game = waitForStory(lock);
+    std::optional<Game> game = waitForStory(lock, true);
     if (!game) {
-        return 0;
+        log("wait: stopping this loader (replaced or game not usable)");
+        return false;
     }
     if (const LoaderLock::Place &last = lock.lastMenu();
         last.game == game->process.id() && leadsToCore(*game, last.trampolines)) {
         log("hooks: the game still uses the menu at ", Hex{last.trampolines}, ", whose loader is gone");
         notify("A menu without its loader is still in the game. Restart the game, then send the menu again.");
-        return 1;
+        return false;
     }
     if (game->process.hidesCode() && !waitForRemoteCalls(game->process)) {
         log("wait: no answer from kstuff; nothing was written");
         notify("This copy of the game needs kstuff. Load it, then send the menu again.");
-        return 1;
+        return true;
     }
 
     const std::optional<Injected> menu = inject(*game, lock);
@@ -315,15 +314,24 @@ int run(UpdateCheck &updateCheck) {
         /* Each menu that was replaced keeps its memory until the game closes, so the room runs out at some point. */
         notify(turn == Turn::MadeRoom ? "There is no room for one more menu. Restart the game, then send it again."
                                       : "The menu could not be loaded. See loader.log.");
-        return 1;
+        return false;
     }
     if (serve(*game, *menu, lock, updateCheck) == End::Replaced) {
         log("handover: done, the memory of this menu stays until the game closes");
         lock.makeRoom(); /* the log is the next loader's from here on */
-        return 0;
+        return false;
     }
-    log("game exited");
-    return 0;
+    log("game exited; staying in the background and waiting for the next game");
+    return true;
+}
+
+/* A new turn in the process: the name is process-wide, so it is only set once. */
+void setProcessName() {
+    constexpr long wholeProcess = -1;
+    const int nameError = thr_set_name(wholeProcess, version::processName);
+    if (nameError != 0) {
+        log("process: could not be named ", version::processName, ", error ", nameError);
+    }
 }
 
 } // namespace
@@ -331,5 +339,11 @@ int run(UpdateCheck &updateCheck) {
 int main() {
     /* Ends last: it may have to wait for its thread, while the next loader already has the lock. */
     UpdateCheck updateCheck(version::updateUrl);
-    return run(updateCheck);
+    mkdir(files::folder, 0777);
+    setProcessName();
+    for (bool firstSession = true;; firstSession = false) {
+        if (!runInOneGame(updateCheck, firstSession)) {
+            return 0;
+        }
+    }
 }

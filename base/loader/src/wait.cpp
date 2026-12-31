@@ -72,7 +72,7 @@ const char *findMissing(const Game &game, bool isRunning) {
 
 } // namespace
 
-std::optional<Game> waitForGame(const LoaderLock &lock) {
+std::optional<Game> waitForGame(const LoaderLock &lock, bool forever) {
     constexpr milliseconds poll = 500ms;
     constexpr std::chrono::minutes startLimit = 5min;
     constexpr milliseconds loadLimit = 1min;
@@ -106,15 +106,24 @@ std::optional<Game> waitForGame(const LoaderLock &lock) {
                 notify("Waiting ", startLimit.count(), " minutes for the game to start.");
             }
             if (missing >= startLimit) {
-                log("wait: the game did not start; exiting");
-                notify("The game did not start. Send the menu again.");
-                return std::nullopt;
+                if (!forever) {
+                    log("wait: the game did not start; exiting");
+                    notify("The game did not start. Send the menu again.");
+                    return std::nullopt;
+                }
+                log("wait: the game did not start yet; staying in the background and waiting");
+                missing = 0ms;
             }
             missing += poll;
             break;
 
         case GameState::NotReady:
             if (loading >= loadLimit) {
+                if (forever) {
+                    log("probe: ", check.detail, "; still waiting for it to load");
+                    loading = 0ms;
+                    break;
+                }
                 log("probe: ", check.detail);
                 logMismatches(check.game);
                 log("probe: not ready; nothing was written");
