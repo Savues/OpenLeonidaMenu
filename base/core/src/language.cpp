@@ -73,8 +73,18 @@ uint32_t requests;
 bool isWaiting;
 
 int32_t placeToUse() {
+    /* With no choice of its own, follow a game that runs in Chinese. */
+    if (chosenLanguage[0] == '\0' && areLettersKnown && lettersOfGame == Letters::Chinese) {
+        const int32_t autoChinese = findLanguage("chinese");
+        if (autoChinese != none && canShow(box().languages[autoChinese])) {
+            return box().languages[autoChinese].isAsInCode == 0 ? autoChinese : none;
+        }
+    }
     const int32_t chosen = chosenPlace();
-    const int32_t place = chosen != none && canShow(box().languages[chosen]) ? chosen : findLanguage(english);
+    if (chosen != none && canShow(box().languages[chosen])) {
+        return box().languages[chosen].isAsInCode == 0 ? chosen : none;
+    }
+    const int32_t place = findLanguage(english);
     return place != none && box().languages[place].isAsInCode == 0 ? place : none;
 }
 
@@ -146,8 +156,8 @@ Item rowOf(const LanguageName &language, char (&label)[LanguageName::nameSize]) 
     TextWriter out(label);
     writeNameOf(out, language);
     const Item row = Action(Name{label}, choose).id(language.file).with(&language).checkedWhile([](const Item &item) {
-        const int32_t chosen = chosenPlace();
-        return chosen != none && &box().languages[chosen] == &item.context<LanguageName>();
+        const int32_t shown = placeToUse();
+        return shown != none && &box().languages[shown] == &item.context<LanguageName>();
     });
     switch (language.letters) {
     case Letters::Chinese:

@@ -121,6 +121,25 @@ TEST(englishAsksForNothing) {
     CHECK_EQUAL(test::FakeLanguages::box().wanted, 0U);
 }
 
+TEST(withNoLanguageChosenTheMenuFollowsAChineseGame) {
+    test::start();
+    GameNames names("撬棍");
+    test::FakeLanguages languages({chinese});
+    languages.wait();
+    CHECK_EQUAL(shown("Inner"), "内部");
+    CHECK_EQUAL(chosenLanguage, ""); /* not written into the settings: still automatic */
+    languagePage.opened(languagePage);
+    CHECK(!languagePage.items[1].isDisabled());
+}
+
+TEST(anExplicitEnglishChoiceStillWinsOverAChineseGame) {
+    test::start("language=english\n");
+    GameNames names("撬棍");
+    test::FakeLanguages languages({chinese});
+    languages.wait();
+    CHECK_EQUAL(shown("Inner"), "Inner");
+}
+
 TEST(anotherLanguageAppliesAtOnceAndIsSaved) {
     test::start();
     test::FakeLanguages languages({spanish});
