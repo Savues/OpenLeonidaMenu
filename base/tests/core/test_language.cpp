@@ -128,6 +128,7 @@ TEST(withNoLanguageChosenTheMenuFollowsAChineseGame) {
     languages.wait();
     CHECK_EQUAL(shown("Inner"), "内部");
     CHECK_EQUAL(chosenLanguage, ""); /* not written into the settings: still automatic */
+    CHECK_EQUAL(note(), "简体中文");
     languagePage.opened(languagePage);
     CHECK(!languagePage.items[1].isDisabled());
 }

@@ -172,6 +172,15 @@ Item rowOf(const LanguageName &language, char (&label)[LanguageName::nameSize]) 
 }
 
 void writeLanguage(TextWriter &out) {
+    if (chosenLanguage[0] == '\0') {
+        const int32_t place = placeToUse();
+        if (place != none) {
+            writeNameOf(out, box().languages[place]);
+        } else {
+            writeEnglishName(out, english);
+        }
+        return;
+    }
     const int32_t chosen = chosenPlace();
     if (chosen == none) {
         writeEnglishName(out, chosenLanguage[0] != '\0' ? chosenLanguage : english);
