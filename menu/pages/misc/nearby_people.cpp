@@ -294,6 +294,47 @@ using nearbyPick::action;
 
 constexpr const OffsetId *fightItemNeeds = needs<nearbyPick::needed, fightNeeds>;
 
+constexpr IntRange policeStarsRange = {.min = 1, .max = 6, .step = 1, .initial = 2};
+constexpr IntRange policeLimitRange = {.min = 1, .max = PoliceCalls::most, .step = 1, .initial = 6};
+
+constexpr Item reportItems[] = {
+    Choice("Crime", policeCall::crime, PoliceCalls::crimeNames)
+        .needs(needs<PoliceCalls::needs>)
+        .about("The crime that the police hear about"),
+    Number("Stars for them", policeCall::stars, policeStarsRange, "/6")
+        .about("How wanted they become; the game may keep it lower"),
+    Number("People at a time", policeCall::limit, policeLimitRange)
+        .about("How many of them the police can come for at the same time"),
+    Toggle("Witnessed", policeCall::witnessed).about("Somebody tells the police that they saw it"),
+    Toggle("Describe their face and clothes", policeCall::describes)
+        .about("The police record what they look like and wear; off means they do not know"),
+    Toggle("Look for their vehicle", policeCall::vehicle).about("The police also watch for the car they drive"),
+    Toggle("Certain suspect", policeCall::certain)
+        .about("The police blame them without having to recognise them first"),
+    Choice("How long the caller keeps calling", policeCall::tip, PoliceCalls::tipNames)
+        .about("How long you keep telling the police where they are"),
+    Action("Report myself", [] { policeCalls.reportSelf(); })
+        .needs(needs<PoliceCalls::needs>)
+        .about("The police come after you like after anybody else"),
+};
+
+const Page reportPage = {
+    .title = "What you report",
+    .items = reportItems,
+};
+
+
+constexpr Setting settings[] = {
+    {"police_call_crime", policeCall::crime, PoliceCalls::crimeNames, 0},
+    {"police_call_stars", policeCall::stars, policeStarsRange},
+    {"police_call_witnessed", policeCall::witnessed, true},
+    {"police_call_describes", policeCall::describes, false},
+    {"police_call_certain", policeCall::certain, true},
+    {"police_call_vehicle", policeCall::vehicle, true},
+    {"police_call_tip", policeCall::tip, PoliceCalls::tipNames, 2},
+    {"police_call_limit", policeCall::limit, policeLimitRange},
+};
+
 constexpr Item items[] = {
     nearbyPick::amountItem,
     nearbyPick::placeItem<pick>,
@@ -322,6 +363,9 @@ constexpr Item items[] = {
         .shownWhile([] { return policeCalls.isAny(); })
         .needs(needs<PoliceCalls::needs>)
         .about("Nobody that you reported is wanted any more"),
+    Submenu("What you report", reportPage)
+        .needs(needs<PoliceCalls::needs>)
+        .about("What the police hear about them, and a way to report yourself"),
     action<pick, calmDown>("Calm down", fightItemNeeds).about("Ends a fight and what else you made them do"),
     Section("Harm"),
     action<pick, kill>("Kill", needs<nearbyPick::needed, natives::entitySetHealth>),
@@ -389,7 +433,7 @@ bool stop() {
 
 } // namespace
 
-const Feature nearbyPeopleFeature = {.init = init, .frame = frame, .stop = stop};
+const Feature nearbyPeopleFeature = {.settings = settings, .init = init, .frame = frame, .stop = stop};
 
 const Page nearbyPeoplePage = {
     .title = "People near me",

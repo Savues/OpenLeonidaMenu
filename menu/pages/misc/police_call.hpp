@@ -10,7 +10,7 @@
  */
 class PoliceCalls {
   public:
-    static constexpr int32_t most = 6; /* people at the same time, so that about three cars are enough */
+    static constexpr int32_t most = 12; /* people at the same time; six are enough, so that about three cars come */
 
     /* Why nobody can be reported now, or nullptr. */
     static const char *whyNot();
@@ -20,6 +20,17 @@ class PoliceCalls {
 
     /* Ask whyNot() before. */
     void report(const ol::Person &person);
+
+    /* Reports the player themselves, without the checks that keep the menu off you. */
+    void reportSelf();
+
+    /* The crimes that can be reported, in the order of the choice. */
+    static constexpr const char *const crimeNames[] = {"Kidnapping",       "Unarmed assault", "Assault",
+                                                       "Attempted murder", "Murder",          "Robbery",
+                                                       nullptr};
+    /* How long the caller keeps telling the police where they are. */
+    static constexpr const char *const tipNames[] = {"Once only", "Brief", "Normal", "Long",
+                                                     "Until they are caught", nullptr};
 
     /* Every frame. */
     void update();
@@ -43,6 +54,7 @@ class PoliceCalls {
         uint32_t since = 0;
         int32_t number = -1; /* of the game's case, once it is open */
         bool wasWanted = false;
+        bool self = false; /* the player themselves */
 
         /* These return false when the call is over. */
         bool update();
@@ -55,3 +67,15 @@ class PoliceCalls {
 
     FixedList<Call, most> calls_;
 };
+
+/* How a call is made; the page offers these. */
+namespace policeCall {
+extern int32_t crime; /* index into PoliceCalls::crimeNames */
+extern int32_t stars;
+extern int32_t limit; /* how many at a time */
+extern bool witnessed;
+extern bool describes;
+extern bool certain;
+extern bool vehicle;
+extern int32_t tip; /* index into PoliceCalls::tipNames */
+} // namespace policeCall

@@ -174,7 +174,8 @@ int32_t placeForChineseScript() {
     }
     for (int32_t i = 0; i < languageCount(); i++) {
         const LanguageName &language = box().languages[i];
-        if (language.letters == Letters::Chinese && canShow(language) && scriptOfLanguage(language) == chineseScriptOfGame) {
+        if (language.letters == Letters::Chinese && canShow(language) &&
+            scriptOfLanguage(language) == chineseScriptOfGame) {
             return language.isAsInCode == 0 ? i : none;
         }
     }
@@ -198,11 +199,18 @@ uint32_t requests;
 bool isWaiting;
 
 int32_t placeToUse() {
-    /* With no choice of its own, follow a game that runs in Chinese — only with a pack of the same script. */
-    if (chosenLanguage[0] == '\0' && areLettersKnown && lettersOfGame == Letters::Chinese) {
-        const int32_t autoChinese = placeForChineseScript();
-        if (autoChinese != none) {
-            return autoChinese;
+    /* With no choice of its own, follow the game's letters when a matching language file is there — never another
+     * script. */
+    if (chosenLanguage[0] == '\0' && areLettersKnown && lettersOfGame != Letters::European) {
+        if (lettersOfGame == Letters::Chinese) {
+            const int32_t autoChinese = placeForChineseScript();
+            return autoChinese != none ? autoChinese : findLanguage(english);
+        }
+        for (int32_t i = 0; i < languageCount(); i++) {
+            const LanguageName &language = box().languages[i];
+            if (language.letters == lettersOfGame && canShow(language)) {
+                return language.isAsInCode == 0 ? i : none;
+            }
         }
         return findLanguage(english);
     }

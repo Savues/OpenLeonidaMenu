@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <string>
+#include <vector>
 #include <cstddef>
 #include <utility>
 
@@ -40,6 +42,7 @@ constexpr Route routes[] = {
     {"/v1/picture", "GET", Call::Picture},     {"/v1/press", "POST", Call::Press},
     {"/v1/teleport", "POST", Call::Teleport},  {"/v1/shortcuts", "GET", Call::Shortcuts},
     {"/v1/shortcuts/add", "POST", Call::Add},  {"/v1/shortcuts/remove", "POST", Call::Remove},
+    {"/v1/call", "POST", Call::CallNative},
 };
 
 /* Reads what a request says into the one for the core. Nothing may be missing or of another kind. */
@@ -135,6 +138,10 @@ class Fields {
         return value && *value >= least && *value <= most ? std::optional(*value) : std::nullopt;
     }
 
+  public:
+    [[nodiscard]] const JsonObject &object() const { return fields_; }
+
+  private:
     JsonObject fields_;
 };
 
@@ -175,6 +182,59 @@ std::optional<ApiBox::Request> requestFor(Call call, const Fields &fields) {
         break;
     }
     return isGood ? std::optional(request) : std::nullopt;
+}
+
+
+/* Parses a 64-bit unsigned integer written as "0x..." or decimal or a negative decimal. */
+std::optional<uint64_t> parseWord(std::string_view text) {
+    if (text.empty()) {
+        return std::nullopt;
+    }
+    uint64_t value = 0;
+    if (text.starts_with("-")) {
+        int64_t neg = 0;
+        const auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), neg, 10);
+        if (ec != std::errc{} || end != text.data() + text.size()) {
+            return std::nullopt;
+        }
+        return static_cast<uint64_t>(neg);
+    }
+    int base = 10;
+    if (text.starts_with("0x") || text.starts_with("0X")) {
+        text.remove_prefix(2);
+        base = 16;
+    }
+    if (text.empty()) {
+        return std::nullopt;
+    }
+    const auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), value, base);
+    if (ec != std::errc{} || end != text.data() + text.size()) {
+        return std::nullopt;
+    }
+    return value;
+}
+
+std::optional<uint64_t> parseHexBytes(std::string_view hex, std::vector<uint8_t> &out) {
+    if (hex.size() % 2 != 0 || hex.size() / 2 > 32768) {
+        return std::nullopt;
+    }
+    out.clear();
+    out.reserve(hex.size() / 2);
+    auto nib = [](char c) -> int {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+        return -1;
+    };
+    for (size_t i = 0; i < hex.size(); i += 2) {
+        const int a = nib(hex[i]);
+        const int b = nib(hex[i + 1]);
+        if (a < 0 || b < 0) {
+            return std::nullopt;
+        }
+        out.push_back(static_cast<uint8_t>((a << 4) | b));
+    }
+    return out.size();
 }
 
 /* What a request says: in its address, or as JSON. */
@@ -257,6 +317,76 @@ std::optional<HttpAnswer> MenuApi::handle(const HttpRequest &request) {
         return HttpAnswer{.isStream = true};
     }
     const auto fields = fieldsOf(request);
+    if (route->call == Call::CallNative) {
+        if (!fields || !fields->has("handler")) {
+            return refuse(400, "bad_request", "call needs a handler.");
+        }
+        const auto *handlerText = std::get_if<std::string>(&fields->object().at("handler"));
+        if (!handlerText) {
+            return refuse(400, "bad_request", "handler must be a text.");
+        }
+        const auto target = parseWord(*handlerText);
+        if (!target || *target == 0) {
+            return refuse(400, "bad_request", "handler is not an address.");
+        }
+        ApiBox::Request req = {.call = Call::CallNative};
+        req.nativeTarget = *target;
+        if (fields->has("args")) {
+            const auto *argText = std::get_if<std::string>(&fields->object().at("args"));
+            if (!argText) {
+                return refuse(400, "bad_request", "args must be a text.");
+            }
+            std::string_view rest(*argText);
+            while (!rest.empty()) {
+                const size_t sep = rest.find_first_of(" ,\t\n");
+                const std::string_view token = rest.substr(0, sep);
+                rest = (sep == std::string_view::npos) ? std::string_view{} : rest.substr(sep + 1);
+                if (token.empty()) {
+                    continue;
+                }
+                if (req.nativeArgCount >= ApiBox::Request::mostNativeArgs - 1) {
+                    return refuse(400, "bad_request", "too many native arguments.");
+                }
+                if (token == "me" || token == "ME") {
+                    req.nativeArgs[req.nativeArgCount++] = ApiBox::Request::meMagic;
+                    req.nativeArgs[req.nativeArgCount++] = 0;
+                } else if (token == "buf" || token == "BUF" || token.starts_with("buf+") || token.starts_with("BUF+")) {
+                    uint64_t off = 0;
+                    if (token.size() > 4) {
+                        const auto parsed = parseWord(token.substr(4));
+                        if (!parsed || *parsed > 0xffff) {
+                            return refuse(400, "bad_request", "bad buffer offset.");
+                        }
+                        off = *parsed;
+                    }
+                    req.nativeArgs[req.nativeArgCount++] = ApiBox::Request::bufMagic | off;
+                } else {
+                    const auto value = parseWord(token);
+                    if (!value) {
+                        return refuse(400, "bad_request", "bad argument word: " + std::string(token));
+                    }
+                    req.nativeArgs[req.nativeArgCount++] = *value;
+                }
+            }
+        }
+        std::vector<uint8_t> bytes;
+        if (fields->has("buf")) {
+            const auto *hexText = std::get_if<std::string>(&fields->object().at("buf"));
+            if (!hexText || !parseHexBytes(*hexText, bytes)) {
+                return refuse(400, "bad_request", "buf must be an even hex string up to 32768 bytes.");
+            }
+        }
+        req.callDataLength = static_cast<uint32_t>(bytes.size());
+        if (!bytes.empty()) {
+            static_cast<void>(process_.write(box_ + offsetof(ApiBox, callData), std::span<const uint8_t>(bytes)));
+        } else {
+            uint8_t zeros[4096] = {};
+            for (size_t at = 0; at < sizeof(ApiBox::callData); at += sizeof zeros) {
+                static_cast<void>(process_.write(box_ + offsetof(ApiBox, callData) + at, std::span<const uint8_t>(zeros, sizeof zeros)));
+            }
+        }
+        return enqueue(request.ticket, req);
+    }
     const auto forCore = fields ? requestFor(route->call, *fields) : std::nullopt;
     if (!forCore) {
         return refuse(400, "bad_request", "Something is missing in this request, or not of the right kind.");

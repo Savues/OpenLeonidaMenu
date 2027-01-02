@@ -22,6 +22,8 @@ bool isEnemy(const ol::Person &person);
 
 /* Whether they are on the side of the player. */
 bool isFriend(const ol::Person &person);
+/* Whether the person likes the player or respects them, which makes them their own side. */
+bool likesPlayer(const ol::Person &person);
 
 /* Lets them fight anybody instead of running away. */
 void makeBrave(const ol::Person &person);

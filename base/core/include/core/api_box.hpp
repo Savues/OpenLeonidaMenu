@@ -23,6 +23,7 @@ struct ApiBox {
         Shortcuts,
         Add,
         Remove,
+        CallNative,
     };
     enum class Value : uint32_t { None, Switch, Number, Color };
 
@@ -49,6 +50,15 @@ struct ApiBox {
         uint32_t hasPlace;
         int32_t place;      /* in the list, from 0 */
         uint32_t wheelPage; /* its number, or 0 for a place in the whole list */
+
+        /* CallNative: game native handler address, 64-bit argument slots, and length of callData. */
+        static constexpr uint32_t mostNativeArgs = 64;
+        static constexpr uint64_t meMagic = 0x4d45000000000001ULL;   /* replaced by local player's Handle (2 slots) */
+        static constexpr uint64_t bufMagic = 0xb0ffee0000000000ULL;  /* low 16 bits = offset into ApiBox::callData */
+        uint64_t nativeTarget;
+        uint32_t nativeArgCount;
+        uint32_t callDataLength;
+        uint64_t nativeArgs[mostNativeArgs];
     };
 
     /* An event without text is about the whole menu, which the loader then asks for. */
@@ -77,6 +87,9 @@ struct ApiBox {
     char answer[answerSize];
     volatile uint32_t eventsWritten; /* the place is this % eventCount */
     Event events[eventCount];
+
+    /* Scratch buffer for CallNative (structures passed by pointer to a native). Written by the loader. */
+    uint8_t callData[32768];
 };
 
 } // namespace ol

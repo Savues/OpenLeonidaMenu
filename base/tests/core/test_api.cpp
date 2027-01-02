@@ -7,6 +7,7 @@
 
 #include "core/api_box.hpp"
 #include "core/host.hpp"
+#include "ol/native.hpp"
 #include "core/language.hpp"
 #include "core/notice.hpp"
 #include "core/picture_data.hpp"
@@ -20,6 +21,14 @@
 #include <vector>
 
 using namespace ol;
+
+namespace {
+void labFakeNative(NativeContext *ctx) {
+    ctx->result[0].u = ctx->args[1].u + ctx->args[2].u;
+    ctx->result[1].u = static_cast<uint64_t>(*reinterpret_cast<const uint8_t *>(ctx->args[0].u));
+}
+} // namespace
+
 
 namespace {
 
@@ -725,4 +734,21 @@ TEST(countsTheFramesOfTheGameAndTheMenu) {
     test::frame();
     CHECK_EQUAL(uint32_t{box().gameFrames}, ofGame + 4);
     CHECK_EQUAL(uint32_t{box().menuFrames}, ofMenu + 2);
+}
+
+TEST(callNativeExecutesHandlerWithArgumentsAndBuffer) {
+    const uintptr_t raw = reinterpret_cast<uintptr_t>(&labFakeNative);
+    box().callData[0] = 0x42;
+    ApiBox::Request req = request(ApiBox::Call::CallNative);
+    req.nativeTarget = static_cast<uint64_t>(raw);
+    req.nativeArgCount = 3;
+    req.callDataLength = 1;
+    req.nativeArgs[0] = ApiBox::Request::bufMagic;
+    req.nativeArgs[1] = 10;
+    req.nativeArgs[2] = 20;
+    const Answer ans = ask(req);
+    CHECK_EQUAL(ans.status, 200U);
+    CHECK(ans.has("\"ok\":true"));
+    CHECK(ans.has("\"0x000000000000001e\""));
+    CHECK(ans.has("\"0x0000000000000042\""));
 }

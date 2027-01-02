@@ -165,6 +165,29 @@ TEST(aSimplifiedGameIsNotGivenTheTraditionalPackWhenTheSimplifiedOneIsMissing) {
     CHECK_EQUAL(shown("Inner"), "Inner");
 }
 
+const test::FakeLanguage japanese = {
+    .file = "japanese",
+    .name = "日本語",
+    .letters = Letters::Japanese,
+    .texts = {{"Inner", "内部"}},
+};
+
+TEST(withNoLanguageChosenAJapaneseGameUsesAJapanesePackWhenThereIsOne) {
+    test::start();
+    GameNames names("バール");
+    test::FakeLanguages languages({japanese});
+    languages.wait();
+    CHECK_EQUAL(shown("Inner"), "内部");
+}
+
+TEST(withNoLanguageChosenAJapaneseGameUsesEnglishWithoutAJapanesePack) {
+    test::start();
+    GameNames names("バール");
+    test::FakeLanguages languages({chinese});
+    languages.wait();
+    CHECK_EQUAL(shown("Inner"), "Inner");
+}
+
 TEST(anExplicitEnglishChoiceStillWinsOverAChineseGame) {
     test::start("language=english\n");
     GameNames names("撬棍");

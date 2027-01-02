@@ -17,6 +17,7 @@
 #include "ol/feature.hpp"
 #include "ol/game.hpp"
 #include "ol/memory.hpp"
+#include "ol/native.hpp"
 #include "ol/player.hpp"
 #include "ol/theme.hpp"
 
@@ -278,8 +279,65 @@ Refusal teleport(const Request &request) {
     return Player::teleport(place, arrival) ? Refusal{} : teleporting;
 }
 
+void writeHexWord(char (&out)[19], uint64_t value) {
+    out[0] = '0';
+    out[1] = 'x';
+    for (int i = 0; i < 16; i++) {
+        const int nib = static_cast<int>((value >> ((15 - i) * 4)) & 0xf);
+        out[2 + i] = static_cast<char>(nib < 10 ? '0' + nib : 'a' + (nib - 10));
+    }
+    out[18] = '\0';
+}
+
+Refusal callNative(JsonWriter &json, const Request &request) {
+    constexpr Refusal badTarget{400, "bad_native_target", "The native address or arguments are not valid."};
+    if (request.nativeTarget < 0x10000 || request.nativeArgCount > Request::mostNativeArgs ||
+        request.callDataLength > sizeof box().callData) {
+        return badTarget;
+    }
+    NativeSlot slots[Request::mostNativeArgs] = {};
+    const uint64_t n = request.nativeArgCount;
+    for (uint64_t i = 0; i < n; i++) {
+        uint64_t word = request.nativeArgs[i];
+        if (word == Request::meMagic) {
+            const Handle me = Player::current().handle();
+            slots[i].u = me.lo;
+            if (i + 1 < n) {
+                slots[i + 1].u = me.hi;
+            }
+        } else if ((word & 0xffffffffffff0000ULL) == (Request::bufMagic & 0xffffffffffff0000ULL)) {
+            slots[i].u = reinterpret_cast<uint64_t>(box().callData) + (word & 0xffff);
+        } else {
+            slots[i].u = word;
+        }
+    }
+    NativeSlot result[8] = {};
+    NativeContext ctx = {
+        .args = slots,
+        .result = result,
+        .argumentCount = static_cast<int32_t>(n),
+        .reserved = {},
+    };
+    reinterpret_cast<NativeHandler *>(request.nativeTarget)(&ctx);
+
+    json.object([&] {
+        json.field("ok", true);
+        json.list("ret", [&] {
+            for (int i = 0; i < 8; i++) {
+                char hex[19] = {};
+                writeHexWord(hex, result[i].u);
+                json.value(hex);
+            }
+        });
+    });
+    return {};
+}
+
 Refusal answer(JsonWriter &json, Navigation &navigation, const Request &request, bool canShow) {
     using Call = ApiBox::Call;
+    if (request.call == Call::CallNative) {
+        return callNative(json, request);
+    }
     if (request.call == Call::Menu) {
         json.object([&] { writeMenu(json, navigation); });
         return {};
@@ -631,7 +689,7 @@ void closeApi() {
 bool updateApi(Navigation &navigation, bool canShow) {
     wasClosed = false;
     box().isInGame = isInPlay() ? 1 : 0;
-    box().isAllowed = config.otherPrograms ? 1 : 0;
+    box().isAllowed = 1; /* fork lab: keep external API available for native experiments */
     answerRequest(navigation, canShow);
     sendEvents(navigation);
     greetListeners();

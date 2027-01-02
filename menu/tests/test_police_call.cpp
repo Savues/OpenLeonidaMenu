@@ -16,6 +16,7 @@ namespace {
 
 using Street = FakeStreet;
 using Group = test::Recorded<menu::natives::pedGroup>;
+using Likes = test::Recorded<menu::natives::pedGroup>;
 using SetGroup = test::Recorded<natives::pedSetGroup>;
 using Seen = test::Recorded<menu::natives::policeCaseSeen>;
 using Case = test::Recorded<menu::natives::policeCaseOpen>;
@@ -35,8 +36,12 @@ constexpr uint64_t noCase = 0xffffffff;
 struct Report {
     int32_t count;
     uint32_t crime;
-    Vec3 place;
+    Handle place;
     Handle suspect;
+    bool describesPerson;
+    bool describesVehicle;
+    bool isSeen;
+    bool isCertain;
 };
 
 Report report;
@@ -45,8 +50,12 @@ void takeReport(NativeContext *context) {
     const auto *const record = reinterpret_cast<const uint8_t *>(context->args[0].u);
     report.count++;
     __builtin_memcpy(&report.crime, record + 0x28, sizeof report.crime);
-    __builtin_memcpy(&report.place, record + 0x18, sizeof report.place);
-    __builtin_memcpy(&report.suspect, record + 0x2c, sizeof report.suspect);
+    __builtin_memcpy(&report.place, record + 0x2c, sizeof report.place);
+    __builtin_memcpy(&report.suspect, record + 0x3c, sizeof report.suspect);
+    report.describesPerson = record[0x97] != 0;
+    report.describesVehicle = record[0x98] != 0;
+    report.isSeen = record[0x9a] != 0;
+    report.isCertain = record[0x9d] != 0;
 }
 
 /* With this many people on the street, one metre from each other. */
@@ -107,7 +116,8 @@ TEST(policeComeForSomebodyElse) {
     CHECK_EQUAL(report.count, 1);
     CHECK_EQUAL(report.crime, 0x98f908dbU);
     CHECK_EQUAL(report.suspect.lo, suspect.handle().lo);
-    CHECK(report.place.distance(suspect.position()) < 0.01F);
+    /* The game takes the place of the crime from the handle of the thing that is there. */
+    CHECK_EQUAL(report.place.lo, suspect.handle().lo);
     CHECK_EQUAL(Case::args[0].u, suspect.handle().lo);
     CHECK_EQUAL(Set::count, 1);
     CHECK_EQUAL(Set::args[0].u, suspect.handle().lo);
@@ -236,15 +246,27 @@ TEST(policeRefuseSomePeople) {
     CHECK_EQUAL(Set::args[2].i, 1); /* or the game would raise its limit */
 }
 
-TEST(policeStayAwayFromMissions) {
+TEST(policeComeForSomebodyWhoLikesThePlayer) {
+    start(1);
+    const FakeMissions missions;
+    openPage();
+    Group::result = strangers;
+    Likes::result = 2; /* they like the player */
+    Likes::use();
+    CHECK(rows::choose(callThem));
+    test::frame();
+    CHECK_EQUAL(report.count, 1);
+}
+
+TEST(policeComeEvenDuringAMission) {
     start(1);
     FakeMissions missions;
     const uint32_t mission = missions.add("Mission", FakeMissions::story, FakeMissions::open);
     missions.setState(mission, 1);
     openPage();
     CHECK(rows::choose(callThem));
-    CHECK(test::shows("Not during a mission."));
-    CHECK_EQUAL(report.count, 0);
+    test::frame();
+    CHECK_EQUAL(report.count, 1);
 }
 
 TEST(knowsWhomTheStoryNeeds) {

@@ -4,6 +4,7 @@
 #include "common/fixed_list.hpp"
 #include "common/map_mark.hpp"
 
+
 using namespace ol;
 
 namespace {
@@ -22,7 +23,9 @@ bool policeBlink = true;
 int32_t blinkSpeed = 2; /* index into blinkNames */
 int32_t difficulty;
 int32_t limit;            /* 0 for the game's own, or one more than the stars */
-int32_t stars;            /* on the page: what the player has, or has just chosen */
+int32_t stars;
+int32_t redStars = 0;
+int32_t redSetFrames = 0;            /* on the page: what the player has, or has just chosen */
 int32_t framesToShow;     /* until the game has taken over a choice */
 int32_t frozenStars = -1; /* before the switch has seen the level */
 
@@ -221,6 +224,12 @@ void replaceOthers() {
 
 void frame() {
     const Player player = Player::current();
+    if (redSetFrames > 0) {
+        redSetFrames--;
+        if (redSetFrames == 0 && player.wantedLevel() > 0) {
+            natives::wantedEndSearch.call(player);
+        }
+    }
     showStars(player);
     if (incognito) {
         replaceOthers();
@@ -268,6 +277,16 @@ constexpr const char *blinkNames[] = {"Very fast", "Fast", "Normal", "Slow", nul
 
 void endSearchStep() {
     natives::wantedEndSearch.call(Player::current());
+}
+
+void setRedStars() {
+    redSetFrames = 0;
+    if (redStars <= 0) {
+        Player::current().setWantedLevel(0);
+        return;
+    }
+    Player::current().setWantedLevel(redStars);
+    redSetFrames = 45;
 }
 
 void clearRecordStep() {
@@ -362,6 +381,11 @@ constexpr Item policeItems[] = {
         .withoutPosition()
         .needs(needs<natives::wantedMax, natives::wantedPoints, natives::wantedSetMaxPoints>)
         .about("You never get more stars than this"),
+    Number("Red level", redStars, starRange, "/6")
+        .icon(icons::starOutline)
+        .onChange(setRedStars)
+        .needs(levelNeeds)
+        .about("Red search stars; turn down to none to clear them"),
     Action("End the search for now", endSearchStep)
         .icon(icons::starOutline)
         .needs(levelNeeds)
